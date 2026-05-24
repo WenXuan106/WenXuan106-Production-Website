@@ -488,3 +488,177 @@
   letter-spacing: 0.05em;
   margin: 0;
 }
+
+/* ── Edit mode ──────────────────────────────────────────────── */
+.editing-mode {
+  outline: 2px dashed rgba(255, 220, 0, 0.25);
+  outline-offset: -2px;
+}
+
+.editable-field {
+  background: rgba(255, 220, 0, 0.08);
+  border: 1px dashed rgba(255, 220, 0, 0.5);
+  color: #fff;
+  font-family: 'Space Mono', monospace;
+  font-size: inherit;
+  padding: 4px 8px;
+  width: 100%;
+  outline: none;
+  transition: border-color 0.2s, background 0.2s;
+  box-sizing: border-box;
+}
+.editable-field:focus {
+  border-color: rgba(255, 220, 0, 0.9);
+  background: rgba(255, 220, 0, 0.12);
+}
+.editable-textarea {
+  resize: vertical;
+  min-height: 80px;
+  line-height: 1.8;
+}
+
+/* Edit FAB */
+.edit-fab-group {
+  position: fixed;
+  bottom: 24px;
+  left: 24px;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+.edit-fab {
+  font-family: 'Space Mono', monospace;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  padding: 10px 20px;
+  border: none;
+  cursor: pointer;
+  text-transform: uppercase;
+  transition: opacity 0.2s, transform 0.15s;
+}
+.edit-fab:hover {
+  opacity: 0.85;
+  transform: translateY(-1px);
+}
+.edit-fab-edit {
+  background: #fff;
+  color: #000;
+}
+.edit-fab-save {
+  background: rgba(255, 220, 0, 0.95);
+  color: #000;
+}
+.edit-fab-reset {
+  background: rgba(255,255,255,0.1);
+  color: rgba(255,255,255,0.6);
+  border: 1px solid rgba(255,255,255,0.15);
+  font-size: 10px;
+  padding: 6px 14px;
+}
+
+/* News editing */
+.add-news-btn {
+  font-family: 'Space Mono', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  background: rgba(255,220,0,0.1);
+  border: 1px dashed rgba(255,220,0,0.5);
+  color: rgba(255,220,0,0.9);
+  padding: 8px 16px;
+  cursor: pointer;
+  margin: 0 20px 16px;
+  text-transform: uppercase;
+  transition: background 0.2s;
+}
+.add-news-btn:hover {
+  background: rgba(255,220,0,0.18);
+}
+.news-edit-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.news-edit-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.news-date-input {
+  flex: 0 0 140px;
+}
+.news-type-input {
+  flex: 0 0 100px;
+}
+.news-content-input {
+  min-height: 60px;
+}
+.news-edit-slash {
+  color: rgba(255,255,255,0.4);
+  font-family: 'Space Mono', monospace;
+}
+.remove-news-btn {
+  font-family: 'Space Mono', monospace;
+  font-size: 10px;
+  background: rgba(220,38,38,0.15);
+  border: 1px solid rgba(220,38,38,0.3);
+  color: rgba(220,100,100,0.9);
+  padding: 4px 10px;
+  cursor: pointer;
+  margin-left: auto;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition: background 0.2s;
+}
+.remove-news-btn:hover {
+  background: rgba(220,38,38,0.3);
+}
+
+/* Edit rows in nav dropdown */
+.nav-edit-links {
+  padding: 12px 20px;
+  border-top: 1px solid rgba(255,220,0,0.2);
+  background: rgba(255,220,0,0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.edit-hint {
+  font-family: 'Space Mono', monospace;
+  font-size: 10px;
+  color: rgba(255,220,0,0.6);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin: 0 0 4px;
+}
+.edit-link-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.edit-link-row label {
+  font-family: 'Space Mono', monospace;
+  font-size: 10px;
+  color: rgba(255,255,255,0.4);
+  letter-spacing: 0.05em;
+}
+.edit-label {
+  display: block;
+  font-family: 'Space Mono', monospace;
+  font-size: 10px;
+  color: rgba(255,255,255,0.4);
+  letter-spacing: 0.05em;
+  margin-top: 6px;
+}
+.edit-row-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  margin-top: 6px;
+}

@@ -2,14 +2,162 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Router as WouterRouter, Switch, Route } from "wouter";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import NotFound from "./pages/not-found";
 
 const queryClient = new QueryClient();
 
-// ─── Logo Loader ───────────────────────────────────────────────────────────────
-const LogoLoader = ({ onDone }: { onDone: () => void }) => {
+// ─── Content schema ─────────────────────────────────────────────────────────────
+interface NewsItem {
+  date: string;
+  type: string;
+  content: string;
+  link?: string;
+  linkText?: string;
+}
+
+interface SiteContent {
+  groupName: string;
+  tagline: string;
+  streamingLabel: string;
+  streamingText: string;
+  streamingLink: string;
+  streamingLinkText: string;
+  releaseDate: string;
+  newsHeading: string;
+  news: NewsItem[];
+  profileHeading: string;
+  profileText: string;
+  youtubeUrl: string;
+  soundcloudUrl: string;
+  twitterUrl: string;
+  nicoUrl: string;
+  copyright: string;
+}
+
+const DEFAULT_CONTENT: SiteContent = {
+  groupName: "A-C-O",
+  tagline: "acid capture operation.",
+  streamingLabel: "Streaming",
+  streamingText:
+    "「さくらゆら feat.夏色花梨 / ACID CAPTURE OPERATION」 (sakura yura ACID CAPTURE OPERATION, Natsuki Karin) がリリースされました！",
+  streamingLink: "https://linkco.re/aydUxSxQ",
+  streamingLinkText: "配信やストア情報はこちらをご覧ください。",
+  releaseDate: "2024.04.20\nrelease",
+  newsHeading: "NEWS",
+  news: [
+    {
+      date: "2024.04.21",
+      type: "Release",
+      content:
+        "SoundCloudにSynthesizer V体験版で作った 「さくらゆら(sakura yura)【Synthesizer V Saki ライト版を使用】」 を配信しました。元Verとはコーラスなどが違ったりしていていますので、ぜひ聴いてみてください。",
+      link: "https://soundcloud.com/acid-c-o/sakura-yurasynthesizer-v-saki",
+      linkText: "こちらからご視聴いただけます",
+    },
+    {
+      date: "2024.04.20",
+      type: "Release",
+      content:
+        "「さくらゆら feat.夏色花梨 / ACID CAPTURE OPERATION」配信開始しました。YOUTUBEやニコニコ動画にはミュージックビデオが公開されていますので、そちらもぜひ楽しんでみてください！",
+    },
+    {
+      date: "2024.04.12",
+      type: "Profile",
+      content: "A-C-O profileのコンテンツを追加しました。",
+    },
+    {
+      date: "2024.04.05",
+      type: "Release",
+      content:
+        "さくらゆら feat.夏色花梨 by ACID CAPTURE OPERATION（sakura yura ACID CAPTURE OPERATION, Natsuki Karin）楽曲登録申請。リリース予定日:2024.04.20。apple music、Amazon music、Spotifyなどで一斉配信予定。ニコニコ動画やYOUTUBEでは、オリジナルMVが配信される予定です。",
+    },
+    {
+      date: "2024.04.01",
+      type: "Media",
+      content:
+        "ホームページ仮オープン。メニューは予定のコンテンツで現在は工事中です。コンテンツは完成次第ここでお知らせいたします。",
+    },
+  ],
+  profileHeading: "A-C-O PROFILE",
+  profileText:
+    "異世界からこの世に落ちてきた仲良し3人ユニットで軽音部のACID CAPTURE OPERATION。\n\nA-C-O is a 3-member light music club unit that fell into this world from another dimension. Producing original music that blends synthesizer sounds with bright vocal harmonies.",
+  youtubeUrl: "https://www.youtube.com/@ACIDCAPTUREOPERATION-a-c-o",
+  soundcloudUrl: "https://soundcloud.com/acid-c-o",
+  twitterUrl: "https://twitter.com/ACID_C_O",
+  nicoUrl: "https://www.nicovideo.jp/user/132588425",
+  copyright: "© ACID CAPTURE OPERATION., All Rights Reserved.",
+};
+
+const STORAGE_KEY = "aco_site_content";
+
+function loadContent(): SiteContent {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored) {
+      const parsed = JSON.parse(stored);
+      return { ...DEFAULT_CONTENT, ...parsed, news: parsed.news ?? DEFAULT_CONTENT.news };
+    }
+  } catch {
+    /* ignore */
+  }
+  return DEFAULT_CONTENT;
+}
+
+function saveContent(c: SiteContent) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(c));
+}
+
+// ─── Editable primitives ────────────────────────────────────────────────────────
+const EditableText = ({
+  value,
+  onChange,
+  editing,
+  className = "",
+  multiline = false,
+  placeholder = "Click to edit...",
+  style,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  editing: boolean;
+  className?: string;
+  multiline?: boolean;
+  placeholder?: string;
+  style?: React.CSSProperties;
+}) => {
+  if (!editing) {
+    return (
+      <span className={className} style={style}>
+        {value}
+      </span>
+    );
+  }
+  if (multiline) {
+    return (
+      <textarea
+        className={`editable-field editable-textarea ${className}`}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        style={style}
+      />
+    );
+  }
+  return (
+    <input
+      type="text"
+      className={`editable-field editable-input ${className}`}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder={placeholder}
+      style={style}
+    />
+  );
+};
+
+// ─── Logo Loader ────────────────────────────────────────────────────────────────
+const LogoLoader = ({ name, tagline, onDone }: { name: string; tagline: string; onDone: () => void }) => {
   useEffect(() => {
     const t = setTimeout(onDone, 2200);
     return () => clearTimeout(t);
@@ -29,7 +177,7 @@ const LogoLoader = ({ onDone }: { onDone: () => void }) => {
         className="text-center"
       >
         <div className="logo-mark">
-          <span className="logo-text">A-C-O</span>
+          <span className="logo-text">{name}</span>
         </div>
         <motion.p
           initial={{ opacity: 0 }}
@@ -38,7 +186,7 @@ const LogoLoader = ({ onDone }: { onDone: () => void }) => {
           className="font-mono text-sm tracking-[0.3em] mt-3"
           style={{ color: "rgba(255,255,255,0.5)" }}
         >
-          acid capture operation.
+          {tagline}
         </motion.p>
         <motion.div
           className="loader-bar"
@@ -51,8 +199,16 @@ const LogoLoader = ({ onDone }: { onDone: () => void }) => {
   );
 };
 
-// ─── Navbar ────────────────────────────────────────────────────────────────────
-const Navbar = () => {
+// ─── Navbar ─────────────────────────────────────────────────────────────────────
+const Navbar = ({
+  content,
+  editing,
+  onChange,
+}: {
+  content: SiteContent;
+  editing: boolean;
+  onChange: (patch: Partial<SiteContent>) => void;
+}) => {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -77,13 +233,13 @@ const Navbar = () => {
             className="font-mono font-bold text-2xl tracking-wider transition-colors duration-300"
             style={{ color: scrolled ? "#111" : "#fff" }}
           >
-            A-C-O
+            {content.groupName}
           </span>
           <span
             className="font-mono text-xs ml-2 transition-colors duration-300"
             style={{ color: scrolled ? "rgba(0,0,0,0.4)" : "rgba(255,255,255,0.5)" }}
           >
-            acid capture operation.
+            {content.tagline}
           </span>
         </a>
 
@@ -94,9 +250,9 @@ const Navbar = () => {
           style={{ color: scrolled ? "#111" : "#fff" }}
           aria-label="Menu"
         >
-          <span className={`ham-line ${menuOpen ? "open" : ""}`} />
-          <span className={`ham-line ${menuOpen ? "open" : ""}`} />
-          <span className={`ham-line ${menuOpen ? "open" : ""}`} />
+          <span className="ham-line" />
+          <span className="ham-line" />
+          <span className="ham-line" />
         </button>
       </div>
 
@@ -111,42 +267,45 @@ const Navbar = () => {
           >
             <ul>
               <li>
-                <a
-                  href="https://www.youtube.com/@ACIDCAPTUREOPERATION-a-c-o"
-                  target="_blank"
-                  rel="noreferrer"
-                  data-testid="link-youtube"
-                >
-                  Youtube
-                </a>
+                <a href={content.youtubeUrl} target="_blank" rel="noreferrer" data-testid="link-youtube">Youtube</a>
               </li>
               <li>
-                <a
-                  href="https://www.nicovideo.jp/user/132588425"
-                  target="_blank"
-                  rel="noreferrer"
-                  data-testid="link-nicovideo"
-                >
-                  Nico Nico Douga
-                </a>
+                <a href={content.nicoUrl} target="_blank" rel="noreferrer" data-testid="link-nicovideo">Nico Nico Douga</a>
               </li>
               <li>
-                <a href="#news" onClick={() => setMenuOpen(false)} data-testid="link-news">
-                  News
-                </a>
+                <a href="#news" onClick={() => setMenuOpen(false)} data-testid="link-news">News</a>
               </li>
               <li>
-                <a href="#profile" onClick={() => setMenuOpen(false)} data-testid="link-profile">
-                  A-C-O profile
-                </a>
+                <a href="#profile" onClick={() => setMenuOpen(false)} data-testid="link-profile">A-C-O profile</a>
               </li>
             </ul>
+            {editing && (
+              <div className="nav-edit-links">
+                <p className="edit-hint">Edit social links below</p>
+                <div className="edit-link-row">
+                  <label>YouTube URL</label>
+                  <input className="editable-field editable-input" value={content.youtubeUrl} onChange={(e) => onChange({ youtubeUrl: e.target.value })} />
+                </div>
+                <div className="edit-link-row">
+                  <label>SoundCloud URL</label>
+                  <input className="editable-field editable-input" value={content.soundcloudUrl} onChange={(e) => onChange({ soundcloudUrl: e.target.value })} />
+                </div>
+                <div className="edit-link-row">
+                  <label>Twitter/X URL</label>
+                  <input className="editable-field editable-input" value={content.twitterUrl} onChange={(e) => onChange({ twitterUrl: e.target.value })} />
+                </div>
+                <div className="edit-link-row">
+                  <label>Nico Nico URL</label>
+                  <input className="editable-field editable-input" value={content.nicoUrl} onChange={(e) => onChange({ nicoUrl: e.target.value })} />
+                </div>
+              </div>
+            )}
             <div className="nav-social-row">
               <span className="font-mono text-xs text-gray-400 mb-2 block">A-C-O Official Account</span>
               <div className="flex gap-3">
-                <a href="https://www.youtube.com/@ACIDCAPTUREOPERATION-a-c-o" target="_blank" rel="noreferrer" className="social-icon-sm" data-testid="link-social-youtube">YT</a>
-                <a href="https://soundcloud.com/acid-c-o" target="_blank" rel="noreferrer" className="social-icon-sm" data-testid="link-social-soundcloud">SC</a>
-                <a href="https://twitter.com/ACID_C_O" target="_blank" rel="noreferrer" className="social-icon-sm" data-testid="link-social-twitter">TW</a>
+                <a href={content.youtubeUrl} target="_blank" rel="noreferrer" className="social-icon-sm" data-testid="link-social-youtube">YT</a>
+                <a href={content.soundcloudUrl} target="_blank" rel="noreferrer" className="social-icon-sm" data-testid="link-social-soundcloud">SC</a>
+                <a href={content.twitterUrl} target="_blank" rel="noreferrer" className="social-icon-sm" data-testid="link-social-twitter">TW</a>
               </div>
             </div>
           </motion.div>
@@ -156,8 +315,16 @@ const Navbar = () => {
   );
 };
 
-// ─── Hero ──────────────────────────────────────────────────────────────────────
-const Hero = () => (
+// ─── Hero ────────────────────────────────────────────────────────────────────────
+const Hero = ({
+  content,
+  editing,
+  onChange,
+}: {
+  content: SiteContent;
+  editing: boolean;
+  onChange: (patch: Partial<SiteContent>) => void;
+}) => (
   <section className="hero-section" id="home">
     <div className="hero-bg" />
     <div className="hero-content">
@@ -167,7 +334,13 @@ const Hero = () => (
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.9, delay: 0.3 }}
       >
-        A-C-O
+        <EditableText
+          value={content.groupName}
+          onChange={(v) => onChange({ groupName: v })}
+          editing={editing}
+          className="hero-title font-mono"
+          placeholder="Group name"
+        />
       </motion.h1>
       <motion.p
         className="hero-subtitle font-mono"
@@ -175,14 +348,27 @@ const Hero = () => (
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.8, delay: 0.6 }}
       >
-        acid capture operation.
+        <EditableText
+          value={content.tagline}
+          onChange={(v) => onChange({ tagline: v })}
+          editing={editing}
+          placeholder="Tagline"
+        />
       </motion.p>
     </div>
   </section>
 );
 
-// ─── Streaming Section ─────────────────────────────────────────────────────────
-const Streaming = () => (
+// ─── Streaming ───────────────────────────────────────────────────────────────────
+const Streaming = ({
+  content,
+  editing,
+  onChange,
+}: {
+  content: SiteContent;
+  editing: boolean;
+  onChange: (patch: Partial<SiteContent>) => void;
+}) => (
   <motion.section
     className="content-section"
     initial={{ opacity: 0, y: 30 }}
@@ -192,21 +378,35 @@ const Streaming = () => (
   >
     <div className="section-inner">
       <div className="section-row">
-        <h4 className="section-label font-mono">Streaming</h4>
+        <h4 className="section-label font-mono">
+          <EditableText value={content.streamingLabel} onChange={(v) => onChange({ streamingLabel: v })} editing={editing} />
+        </h4>
       </div>
       <div className="section-body">
         <p className="body-text">
-          「さくらゆら feat.夏色花梨 / ACID CAPTURE OPERATION」 (sakura yura ACID CAPTURE OPERATION, Natsuki Karin)
-          がリリースされました！<br />
-          <a
-            href="https://linkco.re/aydUxSxQ"
-            target="_blank"
-            rel="noreferrer"
-            className="text-link"
-            data-testid="link-streaming-store"
-          >
-            配信やストア情報はこちらをご覧ください。
-          </a>
+          <EditableText
+            value={content.streamingText}
+            onChange={(v) => onChange({ streamingText: v })}
+            editing={editing}
+            multiline
+            placeholder="Streaming text"
+          />
+          {!editing && (
+            <>
+              <br />
+              <a href={content.streamingLink} target="_blank" rel="noreferrer" className="text-link" data-testid="link-streaming-store">
+                {content.streamingLinkText}
+              </a>
+            </>
+          )}
+          {editing && (
+            <span className="edit-row-group">
+              <label className="edit-label">Link URL</label>
+              <input className="editable-field editable-input" value={content.streamingLink} onChange={(e) => onChange({ streamingLink: e.target.value })} />
+              <label className="edit-label">Link text</label>
+              <input className="editable-field editable-input" value={content.streamingLinkText} onChange={(e) => onChange({ streamingLinkText: e.target.value })} />
+            </span>
+          )}
         </p>
         <div className="divider" />
       </div>
@@ -214,8 +414,16 @@ const Streaming = () => (
   </motion.section>
 );
 
-// ─── Release Art Section ───────────────────────────────────────────────────────
-const ReleaseArt = () => (
+// ─── Release Art ─────────────────────────────────────────────────────────────────
+const ReleaseArt = ({
+  content,
+  editing,
+  onChange,
+}: {
+  content: SiteContent;
+  editing: boolean;
+  onChange: (patch: Partial<SiteContent>) => void;
+}) => (
   <motion.section
     className="release-art-section"
     initial={{ opacity: 0 }}
@@ -233,88 +441,151 @@ const ReleaseArt = () => (
         transition={{ delay: 0.5, duration: 0.8 }}
         data-testid="text-release-date"
       >
-        2024.04.20<br />release
+        {editing ? (
+          <textarea
+            className="editable-field editable-textarea"
+            value={content.releaseDate}
+            onChange={(e) => onChange({ releaseDate: e.target.value })}
+            style={{ fontStyle: "italic", fontWeight: 700, fontSize: "inherit", lineHeight: 1.3 }}
+          />
+        ) : (
+          content.releaseDate.split("\n").map((line, i) => (
+            <span key={i}>{line}{i < content.releaseDate.split("\n").length - 1 && <br />}</span>
+          ))
+        )}
       </motion.div>
     </div>
   </motion.section>
 );
 
-// ─── News ──────────────────────────────────────────────────────────────────────
-const newsItems = [
-  {
-    date: "2024.04.21",
-    type: "Release",
-    content: (
-      <>
-        SoundCloudにSynthesizer V体験版で作った
-        「さくらゆら(sakura yura)【Synthesizer V Saki ライト版を使用】」 を配信しました。
-        元Verとはコーラスなどが違ったりしていていますので、ぜひ聴いてみてください。
-        <br />
-        <a
-          href="https://soundcloud.com/acid-c-o/sakura-yurasynthesizer-v-saki"
-          target="_blank"
-          rel="noreferrer"
-          className="text-link"
-        >
-          こちらからご視聴いただけます
-        </a>
-      </>
-    ),
-  },
-  {
-    date: "2024.04.20",
-    type: "Release",
-    content:
-      "「さくらゆら feat.夏色花梨 / ACID CAPTURE OPERATION」配信開始しました。YOUTUBEやニコニコ動画にはミュージックビデオが公開されていますので、そちらもぜひ楽しんでみてください！",
-  },
-  {
-    date: "2024.04.12",
-    type: "Profile",
-    content: (
-      <>
-        <a href="#profile" className="text-link">A-C-O profile</a>のコンテンツを追加しました。
-      </>
-    ),
-  },
-  {
-    date: "2024.04.05",
-    type: "Release",
-    content:
-      "さくらゆら feat.夏色花梨 by ACID CAPTURE OPERATION（sakura yura ACID CAPTURE OPERATION, Natsuki Karin）楽曲登録申請。リリース予定日:2024.04.20。apple music、Amazon music、Spotifyなどで一斉配信予定。ニコニコ動画やYOUTUBEでは、オリジナルMVが配信される予定です。",
-  },
-  {
-    date: "2024.04.01",
-    type: "Media",
-    content:
-      "ホームページ仮オープン。メニューは予定のコンテンツで現在は工事中です。コンテンツは完成次第ここでお知らせいたします。",
-  },
-];
+// ─── News ─────────────────────────────────────────────────────────────────────────
+const News = ({
+  content,
+  editing,
+  onChange,
+}: {
+  content: SiteContent;
+  editing: boolean;
+  onChange: (patch: Partial<SiteContent>) => void;
+}) => {
+  const updateNewsItem = (i: number, patch: Partial<NewsItem>) => {
+    const news = [...content.news];
+    news[i] = { ...news[i], ...patch };
+    onChange({ news });
+  };
 
-const News = () => (
-  <section className="news-section" id="news">
-    <motion.div
-      className="section-inner"
-      initial={{ opacity: 0, y: 30 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-80px" }}
-      transition={{ duration: 0.7 }}
-    >
-      <p className="news-heading font-mono" data-testid="text-news-heading">NEWS</p>
-      <div className="news-list">
-        {newsItems.map((item, i) => (
-          <div key={i} className="news-item" data-testid={`news-item-${i}`}>
-            <h4 className="news-date font-mono">{item.date} / {item.type}</h4>
-            <p className="body-text">{item.content}</p>
-            <div className="divider" />
-          </div>
-        ))}
-      </div>
-    </motion.div>
-  </section>
-);
+  const addNewsItem = () => {
+    onChange({
+      news: [
+        { date: "YYYY.MM.DD", type: "News", content: "Enter news content here..." },
+        ...content.news,
+      ],
+    });
+  };
 
-// ─── Profile ───────────────────────────────────────────────────────────────────
-const Profile = () => (
+  const removeNewsItem = (i: number) => {
+    const news = content.news.filter((_, idx) => idx !== i);
+    onChange({ news });
+  };
+
+  return (
+    <section className="news-section" id="news">
+      <motion.div
+        className="section-inner"
+        initial={{ opacity: 0, y: 30 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: "-80px" }}
+        transition={{ duration: 0.7 }}
+      >
+        <p className="news-heading font-mono" data-testid="text-news-heading">
+          <EditableText value={content.newsHeading} onChange={(v) => onChange({ newsHeading: v })} editing={editing} />
+        </p>
+
+        {editing && (
+          <button className="add-news-btn" onClick={addNewsItem} data-testid="button-add-news">
+            + Add news item
+          </button>
+        )}
+
+        <div className="news-list">
+          {content.news.map((item, i) => (
+            <div key={i} className="news-item" data-testid={`news-item-${i}`}>
+              {editing ? (
+                <div className="news-edit-block">
+                  <div className="news-edit-row">
+                    <input
+                      className="editable-field editable-input news-date-input"
+                      value={item.date}
+                      onChange={(e) => updateNewsItem(i, { date: e.target.value })}
+                      placeholder="YYYY.MM.DD"
+                    />
+                    <span className="news-edit-slash">/</span>
+                    <input
+                      className="editable-field editable-input news-type-input"
+                      value={item.type}
+                      onChange={(e) => updateNewsItem(i, { type: e.target.value })}
+                      placeholder="Type"
+                    />
+                    <button className="remove-news-btn" onClick={() => removeNewsItem(i)} data-testid={`button-remove-news-${i}`}>
+                      Remove
+                    </button>
+                  </div>
+                  <textarea
+                    className="editable-field editable-textarea news-content-input"
+                    value={item.content}
+                    onChange={(e) => updateNewsItem(i, { content: e.target.value })}
+                    placeholder="News content..."
+                  />
+                  <div className="news-edit-row" style={{ marginTop: 6 }}>
+                    <input
+                      className="editable-field editable-input"
+                      value={item.link ?? ""}
+                      onChange={(e) => updateNewsItem(i, { link: e.target.value })}
+                      placeholder="Link URL (optional)"
+                    />
+                    <input
+                      className="editable-field editable-input"
+                      value={item.linkText ?? ""}
+                      onChange={(e) => updateNewsItem(i, { linkText: e.target.value })}
+                      placeholder="Link text (optional)"
+                    />
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <h4 className="news-date font-mono">{item.date} / {item.type}</h4>
+                  <p className="body-text">
+                    {item.content}
+                    {item.link && (
+                      <>
+                        {" "}
+                        <a href={item.link} target="_blank" rel="noreferrer" className="text-link">
+                          {item.linkText || item.link}
+                        </a>
+                      </>
+                    )}
+                  </p>
+                </>
+              )}
+              <div className="divider" />
+            </div>
+          ))}
+        </div>
+      </motion.div>
+    </section>
+  );
+};
+
+// ─── Profile ──────────────────────────────────────────────────────────────────────
+const Profile = ({
+  content,
+  editing,
+  onChange,
+}: {
+  content: SiteContent;
+  editing: boolean;
+  onChange: (patch: Partial<SiteContent>) => void;
+}) => (
   <section className="content-section" id="profile">
     <motion.div
       className="section-inner"
@@ -323,25 +594,30 @@ const Profile = () => (
       viewport={{ once: true, margin: "-80px" }}
       transition={{ duration: 0.7 }}
     >
-      <p className="news-heading font-mono">A-C-O PROFILE</p>
-      <p className="body-text" style={{ marginBottom: "24px" }}>
-        異世界からこの世に落ちてきた仲良し3人ユニットで軽音部のACID CAPTURE OPERATION。
-        <br /><br />
-        A-C-O is a 3-member light music club unit that fell into this world from another dimension.
-        Producing original music that blends synthesizer sounds with bright vocal harmonies.
+      <p className="news-heading font-mono">
+        <EditableText value={content.profileHeading} onChange={(v) => onChange({ profileHeading: v })} editing={editing} />
+      </p>
+      <p className="body-text" style={{ marginBottom: "24px", whiteSpace: "pre-line" }}>
+        <EditableText
+          value={content.profileText}
+          onChange={(v) => onChange({ profileText: v })}
+          editing={editing}
+          multiline
+          placeholder="Profile description..."
+        />
       </p>
       <div className="social-links" data-testid="social-links-profile">
-        <a href="https://www.youtube.com/@ACIDCAPTUREOPERATION-a-c-o" target="_blank" rel="noreferrer" className="social-link-pill" data-testid="link-profile-youtube">Youtube</a>
-        <a href="https://soundcloud.com/acid-c-o" target="_blank" rel="noreferrer" className="social-link-pill" data-testid="link-profile-soundcloud">SoundCloud</a>
-        <a href="https://twitter.com/ACID_C_O" target="_blank" rel="noreferrer" className="social-link-pill" data-testid="link-profile-twitter">Twitter / X</a>
-        <a href="https://www.nicovideo.jp/user/132588425" target="_blank" rel="noreferrer" className="social-link-pill" data-testid="link-profile-nicovideo">Nico Nico Douga</a>
+        <a href={content.youtubeUrl} target="_blank" rel="noreferrer" className="social-link-pill" data-testid="link-profile-youtube">Youtube</a>
+        <a href={content.soundcloudUrl} target="_blank" rel="noreferrer" className="social-link-pill" data-testid="link-profile-soundcloud">SoundCloud</a>
+        <a href={content.twitterUrl} target="_blank" rel="noreferrer" className="social-link-pill" data-testid="link-profile-twitter">Twitter / X</a>
+        <a href={content.nicoUrl} target="_blank" rel="noreferrer" className="social-link-pill" data-testid="link-profile-nicovideo">Nico Nico Douga</a>
       </div>
       <div className="divider" />
     </motion.div>
   </section>
 );
 
-// ─── Back to Top ───────────────────────────────────────────────────────────────
+// ─── Back to top ──────────────────────────────────────────────────────────────────
 const BackToTop = () => {
   const [show, setShow] = useState(false);
   useEffect(() => {
@@ -368,39 +644,104 @@ const BackToTop = () => {
   );
 };
 
-// ─── Footer ────────────────────────────────────────────────────────────────────
-const Footer = () => (
+// ─── Footer ───────────────────────────────────────────────────────────────────────
+const Footer = ({
+  content,
+  editing,
+  onChange,
+}: {
+  content: SiteContent;
+  editing: boolean;
+  onChange: (patch: Partial<SiteContent>) => void;
+}) => (
   <footer className="site-footer">
     <div className="footer-social">
-      <a href="https://www.youtube.com/@ACIDCAPTUREOPERATION-a-c-o" target="_blank" rel="noreferrer" className="footer-icon" data-testid="link-footer-youtube">YT</a>
-      <a href="https://soundcloud.com/acid-c-o" target="_blank" rel="noreferrer" className="footer-icon" data-testid="link-footer-soundcloud">SC</a>
-      <a href="https://twitter.com/ACID_C_O" target="_blank" rel="noreferrer" className="footer-icon" data-testid="link-footer-twitter">TW</a>
+      <a href={content.youtubeUrl} target="_blank" rel="noreferrer" className="footer-icon" data-testid="link-footer-youtube">YT</a>
+      <a href={content.soundcloudUrl} target="_blank" rel="noreferrer" className="footer-icon" data-testid="link-footer-soundcloud">SC</a>
+      <a href={content.twitterUrl} target="_blank" rel="noreferrer" className="footer-icon" data-testid="link-footer-twitter">TW</a>
       <a href="#home" className="footer-icon" data-testid="link-footer-home">HM</a>
     </div>
     <p className="footer-copy font-mono">
-      &copy; ACID CAPTURE OPERATION., All Rights Reserved.
+      <EditableText
+        value={content.copyright}
+        onChange={(v) => onChange({ copyright: v })}
+        editing={editing}
+        placeholder="Copyright text"
+      />
     </p>
   </footer>
 );
 
-// ─── Home Page ─────────────────────────────────────────────────────────────────
+// ─── Edit FAB ─────────────────────────────────────────────────────────────────────
+const EditFAB = ({
+  editing,
+  onToggle,
+  onReset,
+}: {
+  editing: boolean;
+  onToggle: () => void;
+  onReset: () => void;
+}) => (
+  <div className="edit-fab-group">
+    <button
+      className={`edit-fab ${editing ? "edit-fab-save" : "edit-fab-edit"}`}
+      onClick={onToggle}
+      data-testid="button-edit-toggle"
+    >
+      {editing ? "Save" : "Edit"}
+    </button>
+    {editing && (
+      <button className="edit-fab edit-fab-reset" onClick={onReset} data-testid="button-edit-reset">
+        Reset
+      </button>
+    )}
+  </div>
+);
+
+// ─── Home ─────────────────────────────────────────────────────────────────────────
 function Home() {
   const [loaded, setLoaded] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [content, setContent] = useState<SiteContent>(loadContent);
+
+  const patch = useCallback((p: Partial<SiteContent>) => {
+    setContent((prev) => ({ ...prev, ...p }));
+  }, []);
+
+  const handleToggle = () => {
+    if (editing) {
+      saveContent(content);
+    }
+    setEditing((e) => !e);
+  };
+
+  const handleReset = () => {
+    if (confirm("Reset all content to defaults? This cannot be undone.")) {
+      saveContent(DEFAULT_CONTENT);
+      setContent(DEFAULT_CONTENT);
+      setEditing(false);
+    }
+  };
 
   return (
-    <div className="site-root">
-      <AnimatePresence>{!loaded && <LogoLoader onDone={() => setLoaded(true)} />}</AnimatePresence>
+    <div className={`site-root ${editing ? "editing-mode" : ""}`}>
+      <AnimatePresence>
+        {!loaded && <LogoLoader name={content.groupName} tagline={content.tagline} onDone={() => setLoaded(true)} />}
+      </AnimatePresence>
 
-      <Navbar />
+      <Navbar content={content} editing={editing} onChange={patch} />
+
       <main>
-        <Hero />
-        <Streaming />
-        <ReleaseArt />
-        <News />
-        <Profile />
+        <Hero content={content} editing={editing} onChange={patch} />
+        <Streaming content={content} editing={editing} onChange={patch} />
+        <ReleaseArt content={content} editing={editing} onChange={patch} />
+        <News content={content} editing={editing} onChange={patch} />
+        <Profile content={content} editing={editing} onChange={patch} />
       </main>
+
       <BackToTop />
-      <Footer />
+      <Footer content={content} editing={editing} onChange={patch} />
+      <EditFAB editing={editing} onToggle={handleToggle} onReset={handleReset} />
     </div>
   );
 }
