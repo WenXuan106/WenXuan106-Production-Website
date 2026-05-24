@@ -36,6 +36,7 @@ interface SiteContent {
   copyright: string;
   heroBg?: string;
   releaseArtBg?: string;
+  loaderLogo?: string;
 }
 
 const DEFAULT_CONTENT: SiteContent = {
@@ -261,6 +262,24 @@ const PasswordModal = ({ onSuccess, onClose }: { onSuccess: () => void; onClose:
   );
 };
 
+// ─── Site Branding Panel ────────────────────────────────────────────────────────
+const SiteBrandingPanel = ({
+  content,
+  onChange,
+}: {
+  content: SiteContent;
+  onChange: (patch: Partial<SiteContent>) => void;
+}) => (
+  <div className="edit-extras-panel">
+    <h3 className="change-pw-title font-mono">Site branding</h3>
+    <ImageUpload
+      label="Loader logo"
+      value={content.loaderLogo}
+      onChange={(v) => onChange({ loaderLogo: v })}
+    />
+  </div>
+);
+
 // ─── Change Password Panel ────────────────────────────────────────────────────────
 const ChangePasswordPanel = () => {
   const [current, setCurrent] = useState("");
@@ -299,12 +318,11 @@ const ChangePasswordPanel = () => {
 };
 
 // ─── Logo Loader ──────────────────────────────────────────────────────────────────
-const LogoLoader = ({ name, tagline, onDone }: { name: string; tagline: string; onDone: () => void }) => {
-  useEffect(() => {
-    const t = setTimeout(onDone, 2200);
-    return () => clearTimeout(t);
-  }, [onDone]);
-
+const LogoLoader = ({
+  name, tagline, loaderLogo,
+}: {
+  name: string; tagline: string; loaderLogo?: string;
+}) => {
   return (
     <motion.div
       className="fixed inset-0 z-[100] flex items-center justify-center"
@@ -319,7 +337,11 @@ const LogoLoader = ({ name, tagline, onDone }: { name: string; tagline: string; 
         className="text-center"
       >
         <div className="logo-mark">
-          <span className="logo-text">{name}</span>
+          {loaderLogo ? (
+            <img src={loaderLogo} alt="logo" className="loader-logo-img" />
+          ) : (
+            <span className="logo-text">{name}</span>
+          )}
         </div>
         <motion.p
           initial={{ opacity: 0 }}
@@ -360,21 +382,21 @@ const Navbar = ({
     <nav
       className="fixed top-0 left-0 right-0 z-50 transition-all duration-300"
       style={{
-        background: scrolled ? "rgba(255,255,255,0.95)" : "transparent",
-        borderBottom: scrolled ? "1px solid rgba(0,0,0,0.1)" : "none",
-        backdropFilter: scrolled ? "blur(8px)" : "none",
+        background: scrolled ? "rgba(4,4,4,0.92)" : "transparent",
+        borderBottom: scrolled ? "1px solid rgba(255,255,255,0.08)" : "none",
+        backdropFilter: scrolled ? "blur(10px)" : "none",
       }}
     >
       <div className="nav-inner">
         <a href="#home" className="nav-logo" data-testid="link-home-logo">
-          <span className="font-mono font-bold text-2xl tracking-wider transition-colors duration-300" style={{ color: scrolled ? "#111" : "#fff" }}>
+          <span className="font-mono font-bold text-2xl tracking-wider transition-colors duration-300" style={{ color: "#fff" }}>
             {content.groupName}
           </span>
-          <span className="font-mono text-xs ml-2 transition-colors duration-300" style={{ color: scrolled ? "rgba(0,0,0,0.4)" : "rgba(255,255,255,0.5)" }}>
+          <span className="font-mono text-xs ml-2 transition-colors duration-300" style={{ color: "rgba(255,255,255,0.5)" }}>
             {content.tagline}
           </span>
         </a>
-        <button className="nav-hamburger" onClick={() => setMenuOpen(!menuOpen)} data-testid="button-menu-toggle" style={{ color: scrolled ? "#111" : "#fff" }} aria-label="Menu">
+        <button className="nav-hamburger" onClick={() => setMenuOpen(!menuOpen)} data-testid="button-menu-toggle" style={{ color: "#fff" }} aria-label="Menu">
           <span className="ham-line" />
           <span className="ham-line" />
           <span className="ham-line" />
@@ -587,6 +609,7 @@ const Profile = ({
         <a href={content.nicoUrl} target="_blank" rel="noreferrer" className="social-link-pill" data-testid="link-profile-nicovideo">Nico Nico Douga</a>
       </div>
       <div className="divider" />
+      {editing && <SiteBrandingPanel content={content} onChange={onChange} />}
       {editing && <ChangePasswordPanel />}
     </motion.div>
   </section>
@@ -688,7 +711,7 @@ function Home() {
   return (
     <div className={`site-root ${editing ? "editing-mode" : ""}`}>
       <AnimatePresence>
-        {!loaded && <LogoLoader name={content.groupName} tagline={content.tagline} onDone={() => setLoaded(true)} />}
+        {!loaded && <LogoLoader name={content.groupName} tagline={content.tagline} loaderLogo={content.loaderLogo} />}
         {showPasswordModal && (
           <PasswordModal key="pw-modal" onSuccess={handlePasswordSuccess} onClose={() => setShowPasswordModal(false)} />
         )}
