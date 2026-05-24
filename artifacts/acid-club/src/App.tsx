@@ -1,329 +1,406 @@
-import { Switch, Route, Router as WouterRouter } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { motion, useScroll, useTransform, AnimatePresence } from "framer-motion";
+import { Router as WouterRouter, Switch, Route } from "wouter";
 import { useState, useEffect, useRef } from "react";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { motion, AnimatePresence } from "framer-motion";
 import NotFound from "./pages/not-found";
 
 const queryClient = new QueryClient();
 
-// Noise and Scanline Background
-const Environment = () => (
-  <>
-    <div className="noise-overlay" />
-    <div className="scanline" />
-  </>
-);
-
-// Glitch Text Component
-const GlitchText = ({ text, className = "" }: { text: string; className?: string }) => (
-  <span className={`glitch-text font-serif uppercase ${className}`} data-text={text}>
-    {text}
-  </span>
-);
-
-const Hero = () => {
-  return (
-    <section className="relative min-h-[100dvh] flex flex-col items-center justify-center overflow-hidden px-6">
-      <motion.div
-        initial={{ opacity: 0, scale: 0.9 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 1.5, ease: "circOut" }}
-        className="z-10 text-center"
-      >
-        <h1 className="text-7xl md:text-[10rem] leading-none font-bold text-primary tracking-tighter mix-blend-difference">
-          <GlitchText text="ACID C/O" />
-        </h1>
-        <motion.p 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 1, duration: 1 }}
-          className="mt-6 text-sm md:text-xl tracking-[0.3em] text-muted-foreground uppercase"
-        >
-          Do not trust the surface.
-        </motion.p>
-      </motion.div>
-      
-      {/* Background graphic */}
-      <motion.div 
-        animate={{ 
-          rotate: 360,
-          scale: [1, 1.1, 1],
-        }}
-        transition={{ 
-          rotate: { duration: 50, repeat: Infinity, ease: "linear" },
-          scale: { duration: 10, repeat: Infinity, ease: "easeInOut" }
-        }}
-        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[80vw] h-[80vw] md:w-[40vw] md:h-[40vw] rounded-full border border-primary/20 border-dashed pointer-events-none"
-      />
-      <motion.div 
-        animate={{ 
-          rotate: -360,
-        }}
-        transition={{ 
-          duration: 40, repeat: Infinity, ease: "linear" 
-        }}
-        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[90vw] h-[90vw] md:w-[50vw] md:h-[50vw] rounded-full border border-primary/10 border-dotted pointer-events-none"
-      />
-      
-      <div className="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2">
-        <span className="text-xs tracking-widest text-primary/50 uppercase">Descend</span>
-        <motion.div
-          animate={{ y: [0, 10, 0] }}
-          transition={{ duration: 1.5, repeat: Infinity }}
-          className="w-[1px] h-12 bg-gradient-to-b from-primary/50 to-transparent"
-        />
-      </div>
-    </section>
-  );
-};
-
-const Manifesto = () => {
-  return (
-    <section className="py-32 px-6 md:px-20 max-w-5xl mx-auto">
-      <motion.div
-        initial={{ opacity: 0, y: 50 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-100px" }}
-        transition={{ duration: 0.8 }}
-      >
-        <h2 className="text-3xl md:text-5xl font-serif text-primary mb-12 uppercase tracking-tight">The Movement</h2>
-        <div className="space-y-8 text-lg md:text-2xl leading-relaxed text-muted-foreground font-sans">
-          <p>
-            We operate in the spaces they abandoned. The basements, the warehouses, the frequency ranges that slip beneath commercial radar.
-          </p>
-          <p>
-            ACID C/O is not a brand. It is an ongoing sonic experiment. A collective of anonymous producers, visual artists, and architects of temporary autonomous zones.
-          </p>
-          <p className="text-foreground">
-            No cameras. No guestlists. No compromises. Just the machine, the fog, and the relentless 303.
-          </p>
-        </div>
-      </motion.div>
-    </section>
-  );
-};
-
-const Events = () => {
-  const events = [
-    { date: "XX.XX.XX", title: "OPERATION: SUBTERRA", location: "COORDINATES SECURE", status: "TRANSMITTING" },
-    { date: "XX.XX.XX", title: "FREQUENCY COLLAPSE", location: "WAREHOUSE 04", status: "CAPACITY REACHED" },
-    { date: "XX.XX.XX", title: "ACID BAPTISM", location: "UNDISCLOSED", status: "AWAIT SIGNAL" },
-  ];
-
-  return (
-    <section className="py-32 border-y border-border/50 bg-card/30 relative">
-      <div className="px-6 md:px-20 max-w-6xl mx-auto">
-        <motion.h2 
-          initial={{ opacity: 0, x: -50 }}
-          whileInView={{ opacity: 1, x: 0 }}
-          viewport={{ once: true }}
-          className="text-2xl text-primary mb-16 tracking-widest"
-        >
-          // TRANSMISSIONS
-        </motion.h2>
-        
-        <div className="flex flex-col">
-          {events.map((ev, i) => (
-            <motion.div 
-              key={i}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: i * 0.1 }}
-              className="group flex flex-col md:flex-row md:items-center justify-between py-8 border-b border-border/50 last:border-0 cursor-pointer hover:bg-primary/5 transition-colors duration-500 px-4 -mx-4"
-            >
-              <div className="flex items-center gap-8 mb-4 md:mb-0">
-                <span className="text-sm font-mono text-muted-foreground">{ev.date}</span>
-                <span className="text-xl md:text-3xl font-serif text-foreground group-hover:text-primary transition-colors">{ev.title}</span>
-              </div>
-              <div className="flex flex-col items-start md:items-end gap-1">
-                <span className="text-sm font-mono text-muted-foreground uppercase">{ev.location}</span>
-                <span className="text-xs font-mono text-primary bg-primary/10 px-2 py-1">{ev.status}</span>
-              </div>
-            </motion.div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-};
-
-const Roster = () => {
-  const artists = ["N3URO", "V0ID_WALKER", "ACID.TEK", "SYSTEM_FAILURE", "BETA_DECAY", "NULL_PTR"];
-  
-  return (
-    <section className="py-32 px-6 md:px-20 max-w-6xl mx-auto overflow-hidden">
-      <h2 className="text-2xl text-primary mb-16 tracking-widest">// OPERATIVES</h2>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-        {artists.map((artist, i) => (
-          <motion.div
-            key={i}
-            initial={{ opacity: 0, scale: 0.95 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true }}
-            transition={{ delay: i * 0.05 }}
-            className="border border-border/50 p-6 relative group hover:border-primary/50 transition-colors"
-          >
-            <div className="absolute top-0 left-0 w-2 h-2 border-t border-l border-primary opacity-0 group-hover:opacity-100 transition-opacity" />
-            <div className="absolute bottom-0 right-0 w-2 h-2 border-b border-r border-primary opacity-0 group-hover:opacity-100 transition-opacity" />
-            <h3 className="text-2xl font-serif text-foreground group-hover:text-primary transition-colors">{artist}</h3>
-            <p className="text-xs text-muted-foreground mt-4 font-mono">STATUS: ACTIVE</p>
-            <div className="mt-2 w-full h-1 bg-border/30 overflow-hidden">
-              <motion.div 
-                className="h-full bg-primary"
-                initial={{ width: 0 }}
-                whileInView={{ width: "100%" }}
-                viewport={{ once: true }}
-                transition={{ duration: 1 + Math.random(), ease: "easeOut" }}
-              />
-            </div>
-          </motion.div>
-        ))}
-      </div>
-    </section>
-  );
-};
-
-const Archive = () => {
-  return (
-    <section className="py-32 bg-primary text-primary-foreground relative overflow-hidden">
-      <div className="px-6 md:px-20 max-w-6xl mx-auto relative z-10">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-16">
-          <h2 className="text-4xl md:text-7xl font-serif uppercase font-bold tracking-tighter leading-none">The<br/>Archive</h2>
-          <p className="text-sm font-mono mt-4 md:mt-0 font-bold max-w-xs">RECORDED ARTIFACTS FROM PREVIOUS OPERATIONS. PLAY AT MAXIMUM VOLUME.</p>
-        </div>
-        
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          {[1, 2, 3, 4].map((mix) => (
-            <motion.div 
-              key={mix}
-              whileHover={{ scale: 0.98 }}
-              className="bg-black text-primary p-6 cursor-pointer border border-transparent hover:border-primary transition-all"
-            >
-              <div className="flex justify-between items-center mb-12">
-                <span className="font-mono text-sm">TAPE_{mix.toString().padStart(3, '0')}</span>
-                <span className="font-mono text-sm">60:00</span>
-              </div>
-              <h3 className="text-2xl font-serif uppercase">Operation {mix}</h3>
-              <div className="flex items-center gap-4 mt-6">
-                <div className="w-12 h-12 rounded-full border border-primary flex items-center justify-center hover:bg-primary hover:text-black transition-colors">
-                  ▶
-                </div>
-                <div className="h-1 flex-1 bg-primary/20">
-                  <div className="h-full w-0 bg-primary" />
-                </div>
-              </div>
-            </motion.div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-};
-
-const Initiation = () => {
-  const [code, setCode] = useState("");
-  const [status, setStatus] = useState<"idle" | "error" | "success">("idle");
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (code.toLowerCase() === "303") {
-      setStatus("success");
-    } else {
-      setStatus("error");
-      setTimeout(() => setStatus("idle"), 2000);
-    }
-  };
-
-  return (
-    <section className="py-40 px-6 flex items-center justify-center relative">
-      <motion.div 
-        initial={{ opacity: 0 }}
-        whileInView={{ opacity: 1 }}
-        viewport={{ once: true }}
-        className="w-full max-w-md border border-border p-8 md:p-12 relative bg-card"
-      >
-        <div className="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-primary to-transparent" />
-        
-        <div className="text-center mb-8">
-          <h2 className="text-2xl font-serif text-primary uppercase mb-2">Initiation</h2>
-          <p className="text-sm font-mono text-muted-foreground">Enter the frequency.</p>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <Input 
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            placeholder="_ _ _"
-            className="bg-transparent border-t-0 border-l-0 border-r-0 border-b border-border rounded-none text-center text-2xl tracking-[1em] focus-visible:ring-0 focus-visible:border-primary placeholder:text-muted-foreground/30 font-mono h-16"
-          />
-          <Button 
-            type="submit" 
-            variant="outline" 
-            className="w-full font-mono uppercase tracking-widest border-border hover:bg-primary hover:text-black hover:border-primary transition-all rounded-none h-12"
-          >
-            Transmit
-          </Button>
-        </form>
-
-        <AnimatePresence mode="wait">
-          {status === "error" && (
-            <motion.p 
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              className="text-destructive text-center mt-4 font-mono text-xs uppercase"
-            >
-              Access Denied. Signal Lost.
-            </motion.p>
-          )}
-          {status === "success" && (
-            <motion.p 
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="text-primary text-center mt-4 font-mono text-xs uppercase"
-            >
-              Signal acquired. Welcome to the underground.
-            </motion.p>
-          )}
-        </AnimatePresence>
-      </motion.div>
-    </section>
-  );
-};
-
-const Footer = () => {
-  return (
-    <footer className="py-12 border-t border-border/50 text-center relative overflow-hidden">
-      <p className="font-mono text-xs text-muted-foreground uppercase tracking-widest">
-        ACID C/O © {new Date().getFullYear()} // STAY UNDERGROUND
-      </p>
-    </footer>
-  );
-};
-
-function Home() {
-  // Force dark mode on body
+// ─── Logo Loader ───────────────────────────────────────────────────────────────
+const LogoLoader = ({ onDone }: { onDone: () => void }) => {
   useEffect(() => {
-    document.documentElement.classList.add('dark');
+    const t = setTimeout(onDone, 2200);
+    return () => clearTimeout(t);
+  }, [onDone]);
+
+  return (
+    <motion.div
+      className="fixed inset-0 z-[100] flex items-center justify-center"
+      style={{ background: "rgb(4,4,4)" }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.6 }}
+    >
+      <motion.div
+        initial={{ opacity: 0, scale: 0.85 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.8, ease: "easeOut" }}
+        className="text-center"
+      >
+        <div className="logo-mark">
+          <span className="logo-text">A-C-O</span>
+        </div>
+        <motion.p
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.7, duration: 0.6 }}
+          className="font-mono text-sm tracking-[0.3em] mt-3"
+          style={{ color: "rgba(255,255,255,0.5)" }}
+        >
+          acid capture operation.
+        </motion.p>
+        <motion.div
+          className="loader-bar"
+          initial={{ scaleX: 0 }}
+          animate={{ scaleX: 1 }}
+          transition={{ delay: 0.3, duration: 1.5, ease: "easeInOut" }}
+        />
+      </motion.div>
+    </motion.div>
+  );
+};
+
+// ─── Navbar ────────────────────────────────────────────────────────────────────
+const Navbar = () => {
+  const [scrolled, setScrolled] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 60);
+    window.addEventListener("scroll", onScroll);
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   return (
-    <div className="min-h-[100dvh] w-full bg-background text-foreground selection:bg-primary selection:text-black font-sans">
-      <Environment />
-      <main className="relative z-10">
+    <nav
+      className="fixed top-0 left-0 right-0 z-50 transition-all duration-300"
+      style={{
+        background: scrolled ? "rgba(255,255,255,0.95)" : "transparent",
+        borderBottom: scrolled ? "1px solid rgba(0,0,0,0.1)" : "none",
+        backdropFilter: scrolled ? "blur(8px)" : "none",
+      }}
+    >
+      <div className="nav-inner">
+        <a href="#home" className="nav-logo" data-testid="link-home-logo">
+          <span
+            className="font-mono font-bold text-2xl tracking-wider transition-colors duration-300"
+            style={{ color: scrolled ? "#111" : "#fff" }}
+          >
+            A-C-O
+          </span>
+          <span
+            className="font-mono text-xs ml-2 transition-colors duration-300"
+            style={{ color: scrolled ? "rgba(0,0,0,0.4)" : "rgba(255,255,255,0.5)" }}
+          >
+            acid capture operation.
+          </span>
+        </a>
+
+        <button
+          className="nav-hamburger"
+          onClick={() => setMenuOpen(!menuOpen)}
+          data-testid="button-menu-toggle"
+          style={{ color: scrolled ? "#111" : "#fff" }}
+          aria-label="Menu"
+        >
+          <span className={`ham-line ${menuOpen ? "open" : ""}`} />
+          <span className={`ham-line ${menuOpen ? "open" : ""}`} />
+          <span className={`ham-line ${menuOpen ? "open" : ""}`} />
+        </button>
+      </div>
+
+      <AnimatePresence>
+        {menuOpen && (
+          <motion.div
+            className="nav-dropdown"
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.2 }}
+          >
+            <ul>
+              <li>
+                <a
+                  href="https://www.youtube.com/@ACIDCAPTUREOPERATION-a-c-o"
+                  target="_blank"
+                  rel="noreferrer"
+                  data-testid="link-youtube"
+                >
+                  Youtube
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://www.nicovideo.jp/user/132588425"
+                  target="_blank"
+                  rel="noreferrer"
+                  data-testid="link-nicovideo"
+                >
+                  Nico Nico Douga
+                </a>
+              </li>
+              <li>
+                <a href="#news" onClick={() => setMenuOpen(false)} data-testid="link-news">
+                  News
+                </a>
+              </li>
+              <li>
+                <a href="#profile" onClick={() => setMenuOpen(false)} data-testid="link-profile">
+                  A-C-O profile
+                </a>
+              </li>
+            </ul>
+            <div className="nav-social-row">
+              <span className="font-mono text-xs text-gray-400 mb-2 block">A-C-O Official Account</span>
+              <div className="flex gap-3">
+                <a href="https://www.youtube.com/@ACIDCAPTUREOPERATION-a-c-o" target="_blank" rel="noreferrer" className="social-icon-sm" data-testid="link-social-youtube">YT</a>
+                <a href="https://soundcloud.com/acid-c-o" target="_blank" rel="noreferrer" className="social-icon-sm" data-testid="link-social-soundcloud">SC</a>
+                <a href="https://twitter.com/ACID_C_O" target="_blank" rel="noreferrer" className="social-icon-sm" data-testid="link-social-twitter">TW</a>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </nav>
+  );
+};
+
+// ─── Hero ──────────────────────────────────────────────────────────────────────
+const Hero = () => (
+  <section className="hero-section" id="home">
+    <div className="hero-bg" />
+    <div className="hero-content">
+      <motion.h1
+        className="hero-title font-mono"
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.9, delay: 0.3 }}
+      >
+        A-C-O
+      </motion.h1>
+      <motion.p
+        className="hero-subtitle font-mono"
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.8, delay: 0.6 }}
+      >
+        acid capture operation.
+      </motion.p>
+    </div>
+  </section>
+);
+
+// ─── Streaming Section ─────────────────────────────────────────────────────────
+const Streaming = () => (
+  <motion.section
+    className="content-section"
+    initial={{ opacity: 0, y: 30 }}
+    whileInView={{ opacity: 1, y: 0 }}
+    viewport={{ once: true, margin: "-80px" }}
+    transition={{ duration: 0.7 }}
+  >
+    <div className="section-inner">
+      <div className="section-row">
+        <h4 className="section-label font-mono">Streaming</h4>
+      </div>
+      <div className="section-body">
+        <p className="body-text">
+          「さくらゆら feat.夏色花梨 / ACID CAPTURE OPERATION」 (sakura yura ACID CAPTURE OPERATION, Natsuki Karin)
+          がリリースされました！<br />
+          <a
+            href="https://linkco.re/aydUxSxQ"
+            target="_blank"
+            rel="noreferrer"
+            className="text-link"
+            data-testid="link-streaming-store"
+          >
+            配信やストア情報はこちらをご覧ください。
+          </a>
+        </p>
+        <div className="divider" />
+      </div>
+    </div>
+  </motion.section>
+);
+
+// ─── Release Art Section ───────────────────────────────────────────────────────
+const ReleaseArt = () => (
+  <motion.section
+    className="release-art-section"
+    initial={{ opacity: 0 }}
+    whileInView={{ opacity: 1 }}
+    viewport={{ once: true, margin: "-80px" }}
+    transition={{ duration: 0.9 }}
+  >
+    <div className="release-art-bg" />
+    <div className="release-art-overlay">
+      <motion.div
+        className="release-badge"
+        initial={{ opacity: 0, scale: 0.85 }}
+        whileInView={{ opacity: 1, scale: 1 }}
+        viewport={{ once: true }}
+        transition={{ delay: 0.5, duration: 0.8 }}
+        data-testid="text-release-date"
+      >
+        2024.04.20<br />release
+      </motion.div>
+    </div>
+  </motion.section>
+);
+
+// ─── News ──────────────────────────────────────────────────────────────────────
+const newsItems = [
+  {
+    date: "2024.04.21",
+    type: "Release",
+    content: (
+      <>
+        SoundCloudにSynthesizer V体験版で作った
+        「さくらゆら(sakura yura)【Synthesizer V Saki ライト版を使用】」 を配信しました。
+        元Verとはコーラスなどが違ったりしていていますので、ぜひ聴いてみてください。
+        <br />
+        <a
+          href="https://soundcloud.com/acid-c-o/sakura-yurasynthesizer-v-saki"
+          target="_blank"
+          rel="noreferrer"
+          className="text-link"
+        >
+          こちらからご視聴いただけます
+        </a>
+      </>
+    ),
+  },
+  {
+    date: "2024.04.20",
+    type: "Release",
+    content:
+      "「さくらゆら feat.夏色花梨 / ACID CAPTURE OPERATION」配信開始しました。YOUTUBEやニコニコ動画にはミュージックビデオが公開されていますので、そちらもぜひ楽しんでみてください！",
+  },
+  {
+    date: "2024.04.12",
+    type: "Profile",
+    content: (
+      <>
+        <a href="#profile" className="text-link">A-C-O profile</a>のコンテンツを追加しました。
+      </>
+    ),
+  },
+  {
+    date: "2024.04.05",
+    type: "Release",
+    content:
+      "さくらゆら feat.夏色花梨 by ACID CAPTURE OPERATION（sakura yura ACID CAPTURE OPERATION, Natsuki Karin）楽曲登録申請。リリース予定日:2024.04.20。apple music、Amazon music、Spotifyなどで一斉配信予定。ニコニコ動画やYOUTUBEでは、オリジナルMVが配信される予定です。",
+  },
+  {
+    date: "2024.04.01",
+    type: "Media",
+    content:
+      "ホームページ仮オープン。メニューは予定のコンテンツで現在は工事中です。コンテンツは完成次第ここでお知らせいたします。",
+  },
+];
+
+const News = () => (
+  <section className="news-section" id="news">
+    <motion.div
+      className="section-inner"
+      initial={{ opacity: 0, y: 30 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-80px" }}
+      transition={{ duration: 0.7 }}
+    >
+      <p className="news-heading font-mono" data-testid="text-news-heading">NEWS</p>
+      <div className="news-list">
+        {newsItems.map((item, i) => (
+          <div key={i} className="news-item" data-testid={`news-item-${i}`}>
+            <h4 className="news-date font-mono">{item.date} / {item.type}</h4>
+            <p className="body-text">{item.content}</p>
+            <div className="divider" />
+          </div>
+        ))}
+      </div>
+    </motion.div>
+  </section>
+);
+
+// ─── Profile ───────────────────────────────────────────────────────────────────
+const Profile = () => (
+  <section className="content-section" id="profile">
+    <motion.div
+      className="section-inner"
+      initial={{ opacity: 0, y: 30 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-80px" }}
+      transition={{ duration: 0.7 }}
+    >
+      <p className="news-heading font-mono">A-C-O PROFILE</p>
+      <p className="body-text" style={{ marginBottom: "24px" }}>
+        異世界からこの世に落ちてきた仲良し3人ユニットで軽音部のACID CAPTURE OPERATION。
+        <br /><br />
+        A-C-O is a 3-member light music club unit that fell into this world from another dimension.
+        Producing original music that blends synthesizer sounds with bright vocal harmonies.
+      </p>
+      <div className="social-links" data-testid="social-links-profile">
+        <a href="https://www.youtube.com/@ACIDCAPTUREOPERATION-a-c-o" target="_blank" rel="noreferrer" className="social-link-pill" data-testid="link-profile-youtube">Youtube</a>
+        <a href="https://soundcloud.com/acid-c-o" target="_blank" rel="noreferrer" className="social-link-pill" data-testid="link-profile-soundcloud">SoundCloud</a>
+        <a href="https://twitter.com/ACID_C_O" target="_blank" rel="noreferrer" className="social-link-pill" data-testid="link-profile-twitter">Twitter / X</a>
+        <a href="https://www.nicovideo.jp/user/132588425" target="_blank" rel="noreferrer" className="social-link-pill" data-testid="link-profile-nicovideo">Nico Nico Douga</a>
+      </div>
+      <div className="divider" />
+    </motion.div>
+  </section>
+);
+
+// ─── Back to Top ───────────────────────────────────────────────────────────────
+const BackToTop = () => {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setShow(window.scrollY > 400);
+    window.addEventListener("scroll", onScroll);
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  return (
+    <AnimatePresence>
+      {show && (
+        <motion.a
+          href="#home"
+          className="back-to-top font-mono"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          data-testid="link-back-to-top"
+        >
+          Top
+        </motion.a>
+      )}
+    </AnimatePresence>
+  );
+};
+
+// ─── Footer ────────────────────────────────────────────────────────────────────
+const Footer = () => (
+  <footer className="site-footer">
+    <div className="footer-social">
+      <a href="https://www.youtube.com/@ACIDCAPTUREOPERATION-a-c-o" target="_blank" rel="noreferrer" className="footer-icon" data-testid="link-footer-youtube">YT</a>
+      <a href="https://soundcloud.com/acid-c-o" target="_blank" rel="noreferrer" className="footer-icon" data-testid="link-footer-soundcloud">SC</a>
+      <a href="https://twitter.com/ACID_C_O" target="_blank" rel="noreferrer" className="footer-icon" data-testid="link-footer-twitter">TW</a>
+      <a href="#home" className="footer-icon" data-testid="link-footer-home">HM</a>
+    </div>
+    <p className="footer-copy font-mono">
+      &copy; ACID CAPTURE OPERATION., All Rights Reserved.
+    </p>
+  </footer>
+);
+
+// ─── Home Page ─────────────────────────────────────────────────────────────────
+function Home() {
+  const [loaded, setLoaded] = useState(false);
+
+  return (
+    <div className="site-root">
+      <AnimatePresence>{!loaded && <LogoLoader onDone={() => setLoaded(true)} />}</AnimatePresence>
+
+      <Navbar />
+      <main>
         <Hero />
-        <Manifesto />
-        <Events />
-        <Archive />
-        <Roster />
-        <Initiation />
-        <Footer />
+        <Streaming />
+        <ReleaseArt />
+        <News />
+        <Profile />
       </main>
+      <BackToTop />
+      <Footer />
     </div>
   );
 }
@@ -337,7 +414,7 @@ function Router() {
   );
 }
 
-function App() {
+export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
@@ -349,5 +426,3 @@ function App() {
     </QueryClientProvider>
   );
 }
-
-export default App;
