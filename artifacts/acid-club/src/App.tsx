@@ -431,18 +431,8 @@ const LogoLoader = ({
   name: string; tagline: string; loaderLogo?: string;
 }) => {
   return (
-    <motion.div
-      className="fixed inset-0 z-[100] flex items-center justify-center"
-      style={{ background: "rgb(4,4,4)" }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.6 }}
-    >
-      <motion.div
-        initial={{ opacity: 0, scale: 0.85 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.8, ease: "easeOut" }}
-        className="text-center"
-      >
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[rgb(4,4,4)] loader-fade-in">
+      <div className="text-center">
         <div className="logo-mark">
           {loaderLogo ? (
             <img src={loaderLogo} alt="logo" className="loader-logo-img" />
@@ -450,23 +440,12 @@ const LogoLoader = ({
             <span className="logo-text">{name}</span>
           )}
         </div>
-        <motion.p
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.7, duration: 0.6 }}
-          className="font-mono text-sm tracking-[0.3em] mt-3"
-          style={{ color: "rgba(255,255,255,0.5)" }}
-        >
+        <p className="font-mono text-sm tracking-[0.3em] mt-3" style={{ color: "rgba(255,255,255,0.5)" }}>
           {tagline}
-        </motion.p>
-        <motion.div
-          className="loader-bar"
-          initial={{ scaleX: 0 }}
-          animate={{ scaleX: 1 }}
-          transition={{ delay: 0.3, duration: 1.5, ease: "easeInOut" }}
-        />
-      </motion.div>
-    </motion.div>
+        </p>
+        <div className="loader-bar" />
+      </div>
+    </div>
   );
 };
 
@@ -797,6 +776,11 @@ function Home() {
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [content, setContent] = useState<SiteContent>(loadContent);
 
+  useEffect(() => {
+    const id = setTimeout(() => setLoaded(true), 2500);
+    return () => clearTimeout(id);
+  }, []);
+
   const patch = useCallback((p: Partial<SiteContent>) => {
     setContent((prev) => ({ ...prev, ...p }));
   }, []);
@@ -829,8 +813,8 @@ function Home() {
 
   return (
     <div className={`site-root ${editing ? "editing-mode" : ""}`}>
+      {!loaded && <LogoLoader name={content.groupName} tagline={content.tagline} loaderLogo={content.loaderLogo} />}
       <AnimatePresence>
-        {!loaded && <LogoLoader name={content.groupName} tagline={content.tagline} loaderLogo={content.loaderLogo} />}
         {showPasswordModal && (
           <PasswordModal key="pw-modal" onSuccess={handlePasswordSuccess} onClose={() => setShowPasswordModal(false)} />
         )}
