@@ -8,6 +8,109 @@ import NotFound from "./pages/not-found";
 
 const queryClient = new QueryClient();
 
+// ─── Countdown ───────────────────────────────────────────────────────────────────
+const useCountdown = (targetDate: string) => {
+  const [diff, setDiff] = useState({ d: 0, h: 0, m: 0, s: 0, expired: false });
+  useEffect(() => {
+    const target = new Date(targetDate).getTime();
+    const tick = () => {
+      const now = Date.now();
+      const delta = Math.max(0, target - now);
+      if (delta <= 0) {
+        setDiff({ d: 0, h: 0, m: 0, s: 0, expired: true });
+        return;
+      }
+      const d = Math.floor(delta / 86400000);
+      const h = Math.floor((delta % 86400000) / 3600000);
+      const m = Math.floor((delta % 3600000) / 60000);
+      const s = Math.floor((delta % 60000) / 1000);
+      setDiff({ d, h, m, s, expired: false });
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [targetDate]);
+  return diff;
+};
+
+const Countdown = ({ target, label }: { target: string; label: string }) => {
+  const { d, h, m, s, expired } = useCountdown(target);
+  const blocks = [
+    { val: d, unit: "DAYS" },
+    { val: h, unit: "HRS" },
+    { val: m, unit: "MIN" },
+    { val: s, unit: "SEC" },
+  ];
+  return (
+    <motion.section
+      id="countdown"
+      className="countdown-section"
+      initial={{ opacity: 0, y: 30 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-80px" }}
+      transition={{ duration: 0.7 }}
+    >
+      <div className="countdown-inner">
+        <p className="countdown-label font-mono">{label}</p>
+        <div className="countdown-row">
+          {blocks.map((b) => (
+            <div className="countdown-block" key={b.unit}>
+              <div className="countdown-glass">
+                <span className="countdown-val font-mono">{String(b.val).padStart(2, "0")}</span>
+                <span className="countdown-unit font-mono">{b.unit}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+        {expired && <p className="countdown-expired font-mono">RELEASED</p>}
+      </div>
+    </motion.section>
+  );
+};
+
+// ─── Dot Navigation ─────────────────────────────────────────────────────────────
+const DotNav = () => {
+  const [active, setActive] = useState(0);
+  const items = [
+    { id: "home", label: "Home" },
+    { id: "streaming", label: "Streaming" },
+    { id: "countdown", label: "Countdown" },
+    { id: "news", label: "News" },
+    { id: "profile", label: "Profile" },
+  ];
+
+  useEffect(() => {
+    const handle = () => {
+      const y = window.scrollY + window.innerHeight / 3;
+      let idx = 0;
+      for (let i = 0; i < items.length; i++) {
+        const el = document.getElementById(items[i].id);
+        if (el && el.offsetTop <= y) idx = i;
+      }
+      setActive(idx);
+    };
+    window.addEventListener("scroll", handle);
+    handle();
+    return () => window.removeEventListener("scroll", handle);
+  }, []);
+
+  return (
+    <div className="dot-nav">
+      {items.map((item, i) => (
+        <a
+          key={item.id}
+          href={`#${item.id}`}
+          className={`dot-nav-item ${active === i ? "active" : ""}`}
+          title={item.label}
+        >
+          <span className="dot-nav-dot" />
+          <span className="dot-nav-label font-mono">{item.label}</span>
+        </a>
+      ))}
+    </div>
+  );
+};
+
 // ─── Content schema ──────────────────────────────────────────────────────────────
 interface NewsItem {
   date: string;
@@ -25,6 +128,8 @@ interface SiteContent {
   streamingLink: string;
   streamingLinkText: string;
   releaseDate: string;
+  countdownTarget: string;
+  countdownLabel: string;
   newsHeading: string;
   news: NewsItem[];
   profileHeading: string;
@@ -48,6 +153,8 @@ const DEFAULT_CONTENT: SiteContent = {
   streamingLink: "https://linkco.re/aydUxSxQ",
   streamingLinkText: "配信やストア情報はこちらをご覧ください。",
   releaseDate: "2024.04.20\nrelease",
+  countdownTarget: "2024-12-31T00:00:00",
+  countdownLabel: "NEXT DROP",
   newsHeading: "NEWS",
   news: [
     {
@@ -382,9 +489,10 @@ const Navbar = ({
     <nav
       className="fixed top-0 left-0 right-0 z-50 transition-all duration-300"
       style={{
-        background: scrolled ? "rgba(4,4,4,0.92)" : "transparent",
+        background: scrolled ? "rgba(4,4,4,0.75)" : "transparent",
         borderBottom: scrolled ? "1px solid rgba(255,255,255,0.08)" : "none",
-        backdropFilter: scrolled ? "blur(10px)" : "none",
+        backdropFilter: scrolled ? "blur(16px) saturate(1.2)" : "none",
+        WebkitBackdropFilter: scrolled ? "blur(16px) saturate(1.2)" : "none",
       }}
     >
       <div className="nav-inner">
@@ -396,6 +504,12 @@ const Navbar = ({
             {content.tagline}
           </span>
         </a>
+        <div className="nav-desktop-links">
+          <a href="#streaming" className="nav-link font-mono">Streaming</a>
+          <a href="#countdown" className="nav-link font-mono">Countdown</a>
+          <a href="#news" className="nav-link font-mono">News</a>
+          <a href="#profile" className="nav-link font-mono">Profile</a>
+        </div>
         <button className="nav-hamburger" onClick={() => setMenuOpen(!menuOpen)} data-testid="button-menu-toggle" style={{ color: "#fff" }} aria-label="Menu">
           <span className="ham-line" />
           <span className="ham-line" />
@@ -409,11 +523,16 @@ const Navbar = ({
             <ul>
               <li><a href={content.youtubeUrl} target="_blank" rel="noreferrer" data-testid="link-youtube">Youtube</a></li>
               <li><a href={content.nicoUrl} target="_blank" rel="noreferrer" data-testid="link-nicovideo">Nico Nico Douga</a></li>
+              <li><a href="#streaming" onClick={() => setMenuOpen(false)} data-testid="link-streaming">Streaming</a></li>
+              <li><a href="#countdown" onClick={() => setMenuOpen(false)} data-testid="link-countdown">Countdown</a></li>
               <li><a href="#news" onClick={() => setMenuOpen(false)} data-testid="link-news">News</a></li>
               <li><a href="#profile" onClick={() => setMenuOpen(false)} data-testid="link-profile">A-C-O profile</a></li>
             </ul>
             {editing && (
               <div className="nav-edit-links">
+                <p className="edit-hint">Edit countdown</p>
+                <div className="edit-link-row"><label>Countdown label</label><input className="editable-field editable-input" value={content.countdownLabel} onChange={(e) => onChange({ countdownLabel: e.target.value })} /></div>
+                <div className="edit-link-row"><label>Target date (ISO)</label><input className="editable-field editable-input" value={content.countdownTarget} onChange={(e) => onChange({ countdownTarget: e.target.value })} /></div>
                 <p className="edit-hint">Edit social links</p>
                 <div className="edit-link-row"><label>YouTube URL</label><input className="editable-field editable-input" value={content.youtubeUrl} onChange={(e) => onChange({ youtubeUrl: e.target.value })} /></div>
                 <div className="edit-link-row"><label>SoundCloud URL</label><input className="editable-field editable-input" value={content.soundcloudUrl} onChange={(e) => onChange({ soundcloudUrl: e.target.value })} /></div>
@@ -469,7 +588,7 @@ const Streaming = ({
 }: {
   content: SiteContent; editing: boolean; onChange: (patch: Partial<SiteContent>) => void;
 }) => (
-  <motion.section className="content-section" initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-80px" }} transition={{ duration: 0.7 }}>
+  <motion.section id="streaming" className="content-section" initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-80px" }} transition={{ duration: 0.7 }}>
     <div className="section-inner">
       <div className="section-row">
         <h4 className="section-label font-mono">
@@ -718,9 +837,11 @@ function Home() {
       </AnimatePresence>
 
       <Navbar content={content} editing={editing} onChange={patch} />
+      <DotNav />
       <main>
         <Hero content={content} editing={editing} onChange={patch} />
         <Streaming content={content} editing={editing} onChange={patch} />
+        <Countdown target={content.countdownTarget} label={content.countdownLabel} />
         <ReleaseArt content={content} editing={editing} onChange={patch} />
         <News content={content} editing={editing} onChange={patch} />
         <Profile content={content} editing={editing} onChange={patch} />
