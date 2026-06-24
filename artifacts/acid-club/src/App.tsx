@@ -145,7 +145,7 @@ interface SiteContent {
 }
 
 const DEFAULT_CONTENT: SiteContent = {
-  groupName: "A-C-O",
+  groupName: "Wen_Xuan106 Production",
   tagline: "acid capture operation.",
   streamingLabel: "Streaming",
   streamingText:
