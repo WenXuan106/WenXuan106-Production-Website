@@ -174,7 +174,7 @@ const DEFAULT_CONTENT: SiteContent = {
     {
       date: "2024.04.12",
       type: "Profile",
-      content: "A-C-O profileのコンテンツを追加しました。",
+      content: "Wen_Xuan106 profileのコンテンツを追加しました。",
     },
     {
       date: "2024.04.05",
@@ -189,9 +189,9 @@ const DEFAULT_CONTENT: SiteContent = {
         "ホームページ仮オープン。メニューは予定のコンテンツで現在は工事中です。コンテンツは完成次第ここでお知らせいたします。",
     },
   ],
-  profileHeading: "A-C-O PROFILE",
+  profileHeading: "Wen_Xuan106 PROFILE",
   profileText:
-    "異世界からこの世に落ちてきた仲良し3人ユニットで軽音部のACID CAPTURE OPERATION。\n\nA-C-O is a 3-member light music club unit that fell into this world from another dimension. Producing original music that blends synthesizer sounds with bright vocal harmonies.",
+    "異世界からこの世に落ちてきた仲良し3人ユニットで軽音部のACID CAPTURE OPERATION。\n\nWen_Xuan106 is a 3-member light music club unit that fell into this world from another dimension. Producing original music that blends synthesizer sounds with bright vocal harmonies.",
   youtubeUrl: "https://www.youtube.com/@ACIDCAPTUREOPERATION-a-c-o",
   soundcloudUrl: "https://soundcloud.com/acid-c-o",
   twitterUrl: "https://twitter.com/ACID_C_O",
@@ -505,7 +505,7 @@ const Navbar = ({
               <li><a href="#streaming" onClick={() => setMenuOpen(false)} data-testid="link-streaming">Streaming</a></li>
               <li><a href="#countdown" onClick={() => setMenuOpen(false)} data-testid="link-countdown">Countdown</a></li>
               <li><a href="#news" onClick={() => setMenuOpen(false)} data-testid="link-news">News</a></li>
-              <li><a href="#profile" onClick={() => setMenuOpen(false)} data-testid="link-profile">A-C-O profile</a></li>
+              <li><a href="#profile" onClick={() => setMenuOpen(false)} data-testid="link-profile">Wen_Xuan106 profile</a></li>
             </ul>
             {editing && (
               <div className="nav-edit-links">
@@ -520,7 +520,7 @@ const Navbar = ({
               </div>
             )}
             <div className="nav-social-row">
-              <span className="font-mono text-xs text-gray-400 mb-2 block">A-C-O Official Account</span>
+              <span className="font-mono text-xs text-gray-400 mb-2 block">Wen_Xuan106 Official Account</span>
               <div className="flex gap-3">
                 <a href={content.youtubeUrl} target="_blank" rel="noreferrer" className="social-icon-sm" data-testid="link-social-youtube">YT</a>
                 <a href={content.soundcloudUrl} target="_blank" rel="noreferrer" className="social-icon-sm" data-testid="link-social-soundcloud">SC</a>
