@@ -146,7 +146,7 @@ interface SiteContent {
 
 const DEFAULT_CONTENT: SiteContent = {
   groupName: "Wen_Xuan106 Production",
-  tagline: "acid capture operation.",
+  tagline: "wen_xuan106 production.",
   streamingLabel: "Streaming",
   streamingText:
     "「さくらゆら feat.夏色花梨 / ACID CAPTURE OPERATION」 (sakura yura ACID CAPTURE OPERATION, Natsuki Karin) がリリースされました！",
