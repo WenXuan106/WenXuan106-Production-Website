@@ -135,6 +135,8 @@ interface SiteContent {
   profileHeading: string;
   profileText: string;
   youtubeUrl: string;
+  spotifyUrl: string;
+  appleMusicUrl: string;
   soundcloudUrl: string;
   twitterUrl: string;
   nicoUrl: string;
@@ -193,6 +195,8 @@ const DEFAULT_CONTENT: SiteContent = {
   profileText:
     "異世界からこの世に落ちてきた仲良し3人ユニットで軽音部のACID CAPTURE OPERATION。\n\nWen_Xuan106 is a 3-member light music club unit that fell into this world from another dimension. Producing original music that blends synthesizer sounds with bright vocal harmonies.",
   youtubeUrl: "https://www.youtube.com/@ACIDCAPTUREOPERATION-a-c-o",
+  spotifyUrl: "",
+  appleMusicUrl: "",
   soundcloudUrl: "https://soundcloud.com/acid-c-o",
   twitterUrl: "https://twitter.com/ACID_C_O",
   nicoUrl: "https://www.nicovideo.jp/user/132588425",
@@ -514,6 +518,8 @@ const Navbar = ({
                 <div className="edit-link-row"><label>Target date (ISO)</label><input className="editable-field editable-input" value={content.countdownTarget} onChange={(e) => onChange({ countdownTarget: e.target.value })} /></div>
                 <p className="edit-hint">Edit social links</p>
                 <div className="edit-link-row"><label>YouTube URL</label><input className="editable-field editable-input" value={content.youtubeUrl} onChange={(e) => onChange({ youtubeUrl: e.target.value })} /></div>
+                <div className="edit-link-row"><label>Spotify URL</label><input className="editable-field editable-input" value={content.spotifyUrl} onChange={(e) => onChange({ spotifyUrl: e.target.value })} /></div>
+                <div className="edit-link-row"><label>Apple Music URL</label><input className="editable-field editable-input" value={content.appleMusicUrl} onChange={(e) => onChange({ appleMusicUrl: e.target.value })} /></div>
                 <div className="edit-link-row"><label>SoundCloud URL</label><input className="editable-field editable-input" value={content.soundcloudUrl} onChange={(e) => onChange({ soundcloudUrl: e.target.value })} /></div>
                 <div className="edit-link-row"><label>Twitter/X URL</label><input className="editable-field editable-input" value={content.twitterUrl} onChange={(e) => onChange({ twitterUrl: e.target.value })} /></div>
                 <div className="edit-link-row"><label>Nico Nico URL</label><input className="editable-field editable-input" value={content.nicoUrl} onChange={(e) => onChange({ nicoUrl: e.target.value })} /></div>
@@ -523,6 +529,8 @@ const Navbar = ({
               <span className="font-mono text-xs text-gray-400 mb-2 block">Wen_Xuan106 Official Account</span>
               <div className="flex gap-3">
                 <a href={content.youtubeUrl} target="_blank" rel="noreferrer" className="social-icon-sm" data-testid="link-social-youtube">YT</a>
+                <a href={content.spotifyUrl} target="_blank" rel="noreferrer" className="social-icon-sm" data-testid="link-social-spotify">SP</a>
+                <a href={content.appleMusicUrl} target="_blank" rel="noreferrer" className="social-icon-sm" data-testid="link-social-apple">AM</a>
                 <a href={content.soundcloudUrl} target="_blank" rel="noreferrer" className="social-icon-sm" data-testid="link-social-soundcloud">SC</a>
                 <a href={content.twitterUrl} target="_blank" rel="noreferrer" className="social-icon-sm" data-testid="link-social-twitter">TW</a>
               </div>
@@ -702,6 +710,8 @@ const Profile = ({
       </p>
       <div className="social-links" data-testid="social-links-profile">
         <a href={content.youtubeUrl} target="_blank" rel="noreferrer" className="social-link-pill" data-testid="link-profile-youtube">Youtube</a>
+        <a href={content.spotifyUrl} target="_blank" rel="noreferrer" className="social-link-pill" data-testid="link-profile-spotify">Spotify</a>
+        <a href={content.appleMusicUrl} target="_blank" rel="noreferrer" className="social-link-pill" data-testid="link-profile-apple">Apple Music</a>
         <a href={content.soundcloudUrl} target="_blank" rel="noreferrer" className="social-link-pill" data-testid="link-profile-soundcloud">SoundCloud</a>
         <a href={content.twitterUrl} target="_blank" rel="noreferrer" className="social-link-pill" data-testid="link-profile-twitter">Twitter / X</a>
         <a href={content.nicoUrl} target="_blank" rel="noreferrer" className="social-link-pill" data-testid="link-profile-nicovideo">Nico Nico Douga</a>
@@ -741,6 +751,8 @@ const Footer = ({
   <footer className="site-footer">
     <div className="footer-social">
       <a href={content.youtubeUrl} target="_blank" rel="noreferrer" className="footer-icon" data-testid="link-footer-youtube">YT</a>
+      <a href={content.spotifyUrl} target="_blank" rel="noreferrer" className="footer-icon" data-testid="link-footer-spotify">SP</a>
+      <a href={content.appleMusicUrl} target="_blank" rel="noreferrer" className="footer-icon" data-testid="link-footer-apple">AM</a>
       <a href={content.soundcloudUrl} target="_blank" rel="noreferrer" className="footer-icon" data-testid="link-footer-soundcloud">SC</a>
       <a href={content.twitterUrl} target="_blank" rel="noreferrer" className="footer-icon" data-testid="link-footer-twitter">TW</a>
       <a href="#home" className="footer-icon" data-testid="link-footer-home">HM</a>
@@ -771,15 +783,10 @@ const EditFAB = ({
 
 // ─── Home ─────────────────────────────────────────────────────────────────────────
 function Home() {
-  const [loaded, setLoaded] = useState(false);
+  const [loaded, setLoaded] = useState(true);
   const [editing, setEditing] = useState(false);
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [content, setContent] = useState<SiteContent>(loadContent);
-
-  useEffect(() => {
-    const id = setTimeout(() => setLoaded(true), 2500);
-    return () => clearTimeout(id);
-  }, []);
 
   const patch = useCallback((p: Partial<SiteContent>) => {
     setContent((prev) => ({ ...prev, ...p }));
