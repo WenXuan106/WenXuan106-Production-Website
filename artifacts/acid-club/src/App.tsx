@@ -839,7 +839,7 @@ function Home() {
       </main>
       <BackToTop />
       <Footer content={content} editing={editing} onChange={patch} />
-      <EditFAB editing={editing} onEdit={handleEdit} onSave={handleSave} onReset={handleReset} />
+      {/* Edit mode disabled — add `editing={true}` prop on main element to force edit mode */}
     </div>
   );
 }
