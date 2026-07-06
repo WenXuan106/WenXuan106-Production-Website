@@ -12,7 +12,7 @@ if (!rawPort) {
   );
 }
 
-const port = Number(rawPort);
+const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 5173;
 
 if (Number.isNaN(port) || port <= 0) {
   throw new Error(`Invalid PORT value: "${rawPort}"`);
